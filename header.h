@@ -6,17 +6,15 @@
 #include<stdlib.h>
 #include<string.h>
 
-void headerInclusion(FILE *,char *,int);
-void UserDefinedHeader(FILE *, char *, int);
-void removeComments(char *);
-void replaceMacro(char **,char **,char *, char *, int *);
-char * replaceArguments(char *, char * , char *);
+void remove_comments(FILE *,FILE *);
+void header_include(FILE *,FILE *);
+void macro_replacement(FILE *,FILE *);
 
 typedef struct st
 {
-	char formal[20];
-	char actual[20];
-	struct st * next;
+        char formal[20];
+        char actual[20];
+        struct st * next;
 }arg;
 
 
