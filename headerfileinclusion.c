@@ -1,150 +1,77 @@
-#include "header.h"
+#include<stdio.h>
+#include<string.h>
+#include<stdlib.h>
 
-void headerInclusion(FILE * Main,char *file,int size)  // Header file Inclusion
+void header_include(FILE *sf,FILE *df)
 {
-	char *s = malloc(size + 1);
-	char path[30] = "/usr/include/";  // path
-	char h[30];
-	int i = 0,j = 0,len,k = 0;
-	char ch,f = 0;
+    char s[500],file[100],get[1000];
+    char included[100][100];
+    int i=0,k=0,count=0,j,flag;
 
-	FILE *temp = fopen(file,"r");
+    while(fgets(s,500,sf)!=NULL)
+    {
+        if(strncmp(s,"#include",8)==0)
+        {
+            i=8;
+            k=0;
 
-	if(temp == 0)
-	{
-		printf("In Header : file is not present\n");
-		return;
-	}
+            while(s[i]==' ' || s[i]=='\t')
+                i++;
 
-	len = strlen(path);
+            if(s[i]=='<')
+            {
+                strcpy(file,"/usr/include/");
+                k=strlen(file);
+                i++;
+            }
+            else if(s[i]=='"')
+            {
+                file[0]='\0';
+                i++;
+            }
+            else
+            {
+                fputs(s,df);
+                continue;
+            }
 
-	while(fgets(s,size + 1,temp)) 
-	{
-		if(strstr(s,"main"))  
-			break;
-		if(!strstr(s,"#include"))
-			goto l;
-		for(i = 0,j = 0,k = len,f = 0; s[i] ; i++)
-		{
-			if(f == 1 && s[i] == '>')
-				break;
-			if(f == 1)
-				path[k++] = s[i];
-			if(f == 2 && s[i] == '"')
-				break;
-			if(f == 2)
-				h[j++] = s[i];
-			if(s[i] == '<')
-				f = 1;
-			if(s[i] == '"')
-				f = 2;
-		}
-		if(f == 1)
-		{
-			path[k] = 0;
-			if(!strstr(s,"#include"))
-				continue;
-			FILE *fp = fopen(path,"r");
-			if(fp == 0)
-			{
-				printf("%s header file is not present\n",path);
-				continue;
-			}
-			while((ch = fgetc(fp)) != EOF)  // including predefined header inclusion
-				fputc(ch,Main);
-			fclose(fp);
-			continue;
-		}
-		if(f == 2)
-		{
-			h[j] = 0;
-			if(!strstr(s,"#include"))
-				continue;
-			UserDefinedHeader(Main , h , size);   // User defined headerfile inclusion
-			continue;
-			/*
-			   FILE *fp = fopen(h,"r");
-			   if(fp == 0)
-			   {
-			   printf("%s header file is not present\n",h);
-			   continue;
-			   }
-			   while((ch = fgetc(fp)) != EOF)  // including userdefined header inclusion
-			   fputc(ch,Main);
+            while(s[i]!='>' && s[i]!='"' && s[i]!='\0')
+                file[k++]=s[i++];
 
-			   fclose(fp);*/
-		}
-l:
-		if(strstr(s,"#define"))
-			continue;
-		if(strstr(s,"main()"))
-			break;
-		for(int i = 0; s[i] ; i++)
-			fputc(s[i] , Main);
+            file[k]='\0';
 
-	}
-	fclose(temp);
-	free(s);
-}
+            /* Check duplicate header */
 
+            flag=0;
 
-void UserDefinedHeader(FILE * Main, char *file, int size)
-{
-	//printf("USER DEFined eXexuted\n");
-	char *s = malloc(size + 1);
-	char path[30] = "/usr/include/";  // path
-	char h[30];
-	int i = 0,j = 0,len,k = 0;
-	char ch,f = 0;
+            for(j=0;j<count;j++)
+            {
+                if(strcmp(included[j],file)==0)
+                {
+                    flag=1;
+                    break;
+                }
+            }
 
-	FILE *temp = fopen(file,"r");
+            if(flag)
+                continue;
 
-	if(temp == 0)
-	{
-		printf("In Header : file is not present\n");
-		return;
-	}
+            strcpy(included[count++],file);
 
-	len = strlen(path);
+            FILE *f=fopen(file,"r");
 
-	while(fgets(s,size + 1,temp)) 
-	{
-		if(!strstr(s,"#include"))
-			goto l;	
-		for(i = 0,j = 0,k = len,f = 0; s[i] ; i++)
-		{
-			if(f == 1 && s[i] == '>')
-				break;
-			if(f == 1)
-				path[k++] = s[i];
-			if(f == 2 && s[i] == '"')
-				break;
-			if(f == 2)
-				h[j++] = s[i];
-			if(s[i] == '<')
-				f = 1;
-			if(s[i] == '"')
-				f = 2;
-		}
-		if(f == 1)
-		{
-			path[k] = 0;
-			if(!strstr(s,"#include"))
-				continue;
-			FILE *fp = fopen(path,"r");
-			if(fp == 0)
-			{
-				printf("%s header file is not present\n",path);
-				continue;
-			}
-			while((ch = fgetc(fp)) != EOF)  // including predefined header inclusion
-				fputc(ch,Main);
-			continue;
-			fclose(fp);
-		}
-l:
-		for(int i = 0 ; s[i] ; i++)
-			fputc(s[i] ,Main);
-	}
-	free(s);
+            if(f==NULL)
+            {
+                printf("Header file is not present: %s\n",file);
+                continue;
+            }
+
+            while(fgets(get,1000,f)!=NULL)
+                fputs(get,df);
+
+            fclose(f);
+        }
+        else
+            fputs(s,df);
+    }
 }
