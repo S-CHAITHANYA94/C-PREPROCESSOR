@@ -2,18 +2,23 @@ OBJS = main.o headerfileinclusion.o commentremoval.o macroreplacement.o
 
 target = my_preprocessor
 
-cc = gcc
+CC = gcc
 
 exe : ${OBJS}
-        $(cc) $(OBJS) -o my_preprocessor
+	$(CC) $(OBJS) -o my_preprocessor
+
 main.o : main.c
-        $(cc) -c $^
+	$(CC) -c $^
+
 headerfileinclusion.o : headerfileinclusion.c
-        $(cc) -c $^
+	$(CC) -c $^
+
 commentremoval.o : commentremoval.c
-        $(cc) -c $^
+	$(CC) -c $^
+
 macroreplacement.o : macroreplacement.c
-        $(cc) -c $^
+	$(CC) -c $^
+
 clear:
-        @echo "clearing please wait..."
-        @rm -rv *.o
+	@echo "clearing please wait..."
+	@rm -fv *.o
