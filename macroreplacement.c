@@ -1,286 +1,282 @@
-#include "header.h"
+#include<stdio.h>
+#include<string.h>
+#include<stdlib.h>
+#include<ctype.h>
 
-void replaceMacro(char **data,char **s,char *name, char *body ,int * size)
+#define MAX 100
+#define SIZE 200
+#define PARAM 10
+
+typedef struct
 {
-	int i,j,k,f;
+    char name[50];
+    char body[SIZE];
+    char par[PARAM][50];
+    int n;
+} MACRO;
 
-	/*printf("Executiiing macro function\n");
-	  printf("MacroName : %s\n",name);
-	  printf("MacroBody : %s\n",body);*/
-
-	int op = 0,m;
-	*s = realloc(*s , *size + 1);
-
-	if(strchr(name,'('))
-		op = 1;
-
-	if(op == 0)    // macro without arguments replacement
-	{
-		for(i = 0,m = 0,f = 0; data[0][i] ; i++,m++)
-		{
-			if(data[0][i] == '"')  // if inside string macroname found dont replace it
-				f++;
-			if(f == 0)
-			{
-				if(i > 0)
-					if((data[0][i-1] >= 'a' && data[0][i-1] <= 'z') || (data[0][i-1] >= 'A' && data[0][i-1] <= 'Z')) // if middle word dont replace
-						goto l;
-
-				for(j = 0,k = i; name[j] ; j++,k++)
-					if(data[0][k] != name[j])  // comparing body with word
-						break;
-
-				if(name[j] == 0 && ((data[0][k] > 0 && data[0][k] < 47) || (data[0][k] > 57 && data[0][k] < 65) || (data[0][k] > 90 && data[0][k] < 97) || (data[0][k] > 122))) // if not middle word then proceed
-				{
-					int lenBody = strlen(body);  
-					int lenName = strlen(name);
-					*size += lenBody - lenName + 1; // calculating length and size based on that allocating memory 
-
-					*s = realloc(*s, *size * sizeof(char));  // reallocating memory
-
-					for(j = 0; body[j]; j++)    
-						s[0][m++] = body[j];  // replacement of macros
-					m--;
-					i = k - 1;
-					continue;
-				}
-			}
-l:	
-			s[0][m] = data[0][i];   // normal copying data into temp buff
-
-			if(f == 2)
-				f = 0;
-		}
-	}
-	else if(op == 1)  // macro with arguments replacement
-	{
-		for( i = 0,m = 0,f = 0; data[0][i]; i++,m++)
-		{
-			if(data[0][i] == '"') // if inside string dont replace it 
-				f++;
-			if(f == 0)
-			{
-				if(i > 0)
-					if((data[0][i-1] >= 'a' && data[0][i-1] <= 'z') || (data[0][i-1] >= 'A' && data[0][i-1] <= 'Z')) // if middle word dont replace it
-						goto v;
-				for(j = 0,k = i; name[j]; j++,k++)
-					if(data[0][k] == name[j]) 
-					{
-						if(name[j] == '(')
-							break;
-					}
-					else
-						break;
-
-				if(name[j] == '(')// && ((name[j+1] != data[0][k+1]) || (name[j+2] != data[0][k+2]) ))  // if all name is matching then start replacing
-				{
-					char *tBody = replaceArguments(*data + k, name , body);  // changing formal arg into original argument
-					int lenName = strlen(name);
-					int lenBody = strlen(body);
-					*size += lenBody - lenName +1;
-					*s = realloc(*s , *size * sizeof(char)); // reallocating memory to add more data
-
-					for(j = 0; tBody[j]; j++)
-						s[0][m++] = tBody[j];  // replacing macro with arguments
-					m--;
-					k++;
-					for(int c = 1 ; data[0][k] ; k++) {  // upto macro change index
-						if(data[0][k] == '(')
-							c++;
-						if(data[0][k] == ')')
-							c--;
-						if(c == 0)
-							break;
-					}
-					i = k;
-					free(tBody);
-					continue;
-				}
-			}
-v:
-			s[0][m] = data[0][i]; // normal copying data
-
-			if(f == 2)
-				f = 0;
-		}
-	}
-	s[0][m] = 0;
-
-	*data = realloc(*data, (*size + 1) * sizeof(char));  // reallocating memory for original data string
-	i = 0;
-	while(s[0][i])  
-	{
-		data[0][i] = s[0][i]; // copying temp string to original string
-		i++;
-	}
-	data[0][i] = s[0][i];
-	int length = strlen(*data);
-	*data = realloc(*data , length + 1);  // reallocating based on length main data
-
-	for(i = 0; name[i]; i++)
-		name[i] = 0;
-	for(i = 0; body[i];i++)
-		body[i] = 0;
-
-	free(*s);
-}
-
-char * replaceArguments(char *data, char *name , char *body)
+void macro_replacement(FILE *sf,FILE *df)
 {
-	int i, j, f = 0;
+    MACRO *m;
+    char s[SIZE],*v,*p;
+    char arg[PARAM][50];
+    char temp[SIZE];
+    int line=0,i,j,k,x,y,z,flag;
+    int quote;
 
-	/*	for(i = 0; name[i] ; i++)   // counting arguments count
-		{
-		if(name[i] == '(')
-		f = 1;
-		if(f == 1)
-		if((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z'))
-		arg++;
-		}*/
+    //////////////////////////////////////////////////
+    /* Count macro definitions */
 
-      /*printf("Name = %s\n",name);
-	  printf("body = %s\n",body);
-	  printf("data = %s\n",data);
-        */
+    while(fgets(s,SIZE,sf)!=NULL)
+    {
+        if(strstr(s,"#define"))
+            line++;
+    }
 
-	arg *head=0;
-	arg *prev;
-	int c = 0, k;
+    rewind(sf);
 
-     /* storing formal parameters in struct */
+    m=malloc(sizeof(MACRO)*line);
 
-	for(i = 0, f = 0 ; name[i] ; i++)
-	{
-		if(name[i] == '(') {
-			c = 1;
-			continue;
-		}
-		if(c == 0)
-			continue;
-		if(f == 0)
-			if((name[i] >= 'a' && name[i] <= 'z') || (name[i] >= 'A' && name[i] <= 'Z') || name[i] == '_')
-				f = 1;
+    //////////////////////////////////////////////////
+    /* Read macro definitions */
 
-		if(name[i] == ')')
-			break;
+    i=0;
 
-		if(f == 1)
-		{
-			int k = 0;
-			arg *new = calloc(1, sizeof(arg)); // creating new based on parameter count
+    while(fgets(s,SIZE,sf)!=NULL)
+    {
+        if(v=strstr(s,"#define"))
+        {
+            v+=7;
 
-			for(j = i ; (name[j] >= 'a' && name[j] <= 'z') || (name[j] >= 'A' && name[j] <= 'Z') || (name[j] >= '0' && name[j] <= '9') ; j++ , k++) 
-				new->formal[k] = name[j];
+            while(isspace(*v))
+                v++;
 
-			i = j - 1;
-			f = 0;
+            j=0;
 
-			if(head == 0) {
-				head = new;
-				prev = new;
-			}
-			else {
-				prev->next = new;
-				prev = new;
-			}
-		}
-	}
+            while(isalnum(*v) || *v=='_')
+                m[i].name[j++]=*v++;
 
-	arg *p = head;
+            m[i].name[j]='\0';
 
-	for(i = 0, f = 0, c = 0; data[i] ; i++) {
-		if(f == 0)
-			if(data[i] == '(') {
-				f = 1;
-				continue;
-			}
-		if(data[i] == ')')
-			break;
-		if(f == 1) {
-			for(j = i, k = 0, c = 0; data[j] ; j++,k++) {     // storing actual parameter
-				if(data[j] == '(')
-					c++;
-				if(data[j] == ')')
-					c--;
-				if(data[j] == ',')
-					if(c == 0)
-						break;
-				if(c < 0)
-					break;
-				p->actual[k] = data[j];
-			}
-			i = j;
-			p = p->next;
-			if(p == 0)
-				break;
-		}
-	}
+            m[i].n=0;
 
-	p = head;
+            /* Function-like macro */
 
-	/*while(p) {
-	  printf("Formal = %s\n",p->formal);
-	  printf("Actual = %s\n",p->actual);
-	  p = p->next;
-	  }*/
+            if(*v=='(')
+            {
+                v++;
 
-	char *tBody = 0;
+                while(*v && *v!=')')
+                {
+                    while(isspace(*v) || *v==',')
+                        v++;
 
-	p = head;
-	int allocation = 1;
-	int Index = 0;
-	int len;
-	for( i = 0 ; body[i] ; i++) {
-		p = head;
-		f = 0;
-		while(p) {
-			int k = 0;
-			for( j = i; p->formal[k] && body[j] ; k++,j++)
-				if(p->formal[k] != body[j])
-					break;
+                    if(*v==')')
+                        break;
 
-			if(p->formal[k] == 0) {
-				for(j = 0; p->actual[j] ; j++) {    // replacing the arguments in main
-					tBody = realloc(tBody , allocation * sizeof(char));
-					tBody[Index] = p->actual[j];
-					allocation++;
-					Index++;
-				}
-				len = strlen(p->formal);
-				i += len - 1;
-				f = 1;
-				break;
-			}
-			p = p->next;
-		}
-		if(f == 0) {
-			tBody = realloc(tBody , allocation * sizeof(char));
-			tBody[Index] = body[i];
-			allocation++;
-			Index++;
-		}
-	}
+                    j=0;
 
-	len = strlen(tBody);
-	//printf("Length = %d\n",len);
+                    while(isalnum(*v) || *v=='_')
+                        m[i].par[m[i].n][j++]=*v++;
 
-	tBody = realloc(tBody, allocation * sizeof(char));
-	tBody[Index] = '\0';
+                    m[i].par[m[i].n][j]='\0';
 
-	/*printf("SOMETHING IS THERE \n\n\n");
-	  for( i = 0 ; tBody[i] ; i++)
-	  printf("%c -> %d\n",tBody[i],tBody[i]);
-	  printf("%c -> %d\n",tBody[i],tBody[i]); */
+                    m[i].n++;
+                }
 
-	p = head;
-	//printf("\n\n%s\n\n",tBody);
+                if(*v==')')
+                    v++;
+            }
 
-	while(p) {
-		head = p->next;
-		free(p);
-		p = head;
-	}
+            while(isspace(*v))
+                v++;
 
-	return tBody;
+            j=0;
 
+            while(*v && *v!='\n')
+                m[i].body[j++]=*v++;
+
+            m[i].body[j]='\0';
+
+            i++;
+        }
+    }
+
+    //////////////////////////////////////////////////
+    /* Macro replacement */
+
+    rewind(sf);
+
+    while(fgets(s,SIZE,sf)!=NULL)
+    {
+        if(strstr(s,"#define"))
+            continue;
+
+        v=s;
+
+        while(*v)
+        {
+            /* Ignore double and single quotes */
+
+            if(*v=='"' || *v=='\'')
+            {
+                quote=*v;
+
+                fputc(*v++,df);
+
+                while(*v)
+                {
+                    if(*v=='\\' && v[1])
+                    {
+                        fputc(*v++,df);
+                        fputc(*v++,df);
+                        continue;
+                    }
+
+                    fputc(*v,df);
+
+                    if(*v++==quote)
+                        break;
+                }
+
+                continue;
+            }
+
+            /* Check identifier */
+
+            if(isalpha(*v) || *v=='_')
+            {
+                p=v;
+
+                while(isalnum(*v) || *v=='_')
+                    v++;
+
+                strncpy(temp,p,v-p);
+                temp[v-p]='\0';
+
+                flag=0;
+
+                for(i=0;i<line;i++)
+                {
+                    if(strcmp(temp,m[i].name)==0)
+                    {
+                        flag=1;
+
+                        /* Function-like macro */
+
+                        if(m[i].n>0)
+                        {
+                            x=0;
+
+                            while(isspace(*v))
+                                v++;
+
+                            if(*v!='(')
+                            {
+                                flag=0;
+                                break;
+                            }
+
+                            v++;
+
+                            /* Read actual arguments */
+
+                            y=0;
+                            z=0;
+
+                            while(*v && *v!=')')
+                            {
+                                if(*v=='(')
+                                    z++;
+
+                                if(*v==')')
+                                    z--;
+
+                                if(*v==',' && z==0)
+                                {
+                                    arg[x][y]='\0';
+                                    x++;
+                                    y=0;
+                                    v++;
+                                    continue;
+                                }
+
+                                if(y<SIZE-1)
+                                    arg[x][y++]=*v;
+
+                                v++;
+                            }
+
+                            arg[x][y]='\0';
+                            x++;
+
+                            if(*v==')')
+                                v++;
+
+                            if(x!=m[i].n)
+                            {
+                                fprintf(df,"%s(",m[i].name);
+                                for(j=0;j<x;j++)
+                                {
+                                    if(j)
+                                        fputc(',',df);
+
+                                    fprintf(df,"%s",arg[j]);
+                                }
+                                fputc(')',df);
+                                break;
+                            }
+
+                            /* Replace formal parameters */
+
+                            p=m[i].body;
+
+                            while(*p)
+                            {
+                                if(isalpha(*p) || *p=='_')
+                                {
+                                    k=0;
+
+                                    while(isalnum(*p) || *p=='_')
+                                        temp[k++]=*p++;
+
+                                    temp[k]='\0';
+
+                                    for(j=0;j<m[i].n;j++)
+                                    {
+                                        if(strcmp(temp,m[i].par[j])==0)
+                                            break;
+                                    }
+
+                                    if(j<m[i].n)
+                                        fprintf(df,"%s",arg[j]);
+                                    else
+                                        fprintf(df,"%s",temp);
+                                }
+                                else
+                                    fputc(*p++,df);
+                            }
+                        }
+                        else
+                        {
+                            /* Object-like macro */
+
+                            fprintf(df,"%s",m[i].body);
+                        }
+
+                        break;
+                    }
+                }
+
+                if(!flag)
+                    fprintf(df,"%s",temp);
+
+                continue;
+            }
+
+            fputc(*v++,df);
+        }
+    }
+
+    free(m);
 }
