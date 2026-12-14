@@ -1,40 +1,76 @@
-#include<stdio.h>
-void remove_comments(FILE *fp,FILE *df)
+
+#include <stdio.h>
+#include <string.h>
+#include "header.h"
+
+int main(int argc, char *argv[])
 {
-//      FILE *fp,*df;
-//      fp=fopen("main.c","r");
-//      df=fopen("result.c","w");
-        char ch1,ch2,ch3;
-        while((ch1=fgetc(fp))!=EOF)
+    FILE *fp, *df;
+    char output[100];
+    int i;
+
+    if(argc != 2)
+    {
+        printf("Usage: ./my_preprocessor inputfile.c\n");
+        return 1;
+    }
+
+    strcpy(output, argv[1]);
+
+    for(i = strlen(output) - 1; i >= 0; i--)
+    {
+        if(output[i] == '.')
         {
-                if(ch1=='/')
-                {
-                        ch2=fgetc(fp);
-                        if(ch2=='/')
-                        {
-                                //fgets(s,100,fp);  //uses more memory
-                                while((ch1=fgetc(fp))!=EOF && ch1!='\n');
-                                fputc('\n',df);
-                        }
-                        else if(ch2=='*')
-                        {
-                                while((ch1=fgetc(fp))!=EOF)
-                                {
-                                        if(ch1=='\n')
-                                        fputc('\n',df);
-                                                if(ch1=='*' && (ch3=fgetc(fp))=='/')
-                                                        break;
-                                }
-                        }
-                        else
-                        {
-                                fputc(ch1,df);
-                                fputc(ch2,df);
-                        }
-                }
-                else
-                {
-                        fputc(ch1,df);
-                }
+            output[i] = '\0';
+            break;
         }
+    }
+
+    strcat(output, ".i");
+
+    fp = fopen(argv[1], "r");
+    df = fopen("temp1.c", "w");
+
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    remove_comments(fp, df);
+    fclose(fp);
+    fclose(df);
+
+    fp = fopen("temp1.c", "r");
+    df = fopen("temp2.c", "w");
+
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    include_files(fp, df);
+    fclose(fp);
+    fclose(df);
+
+    fp = fopen("temp2.c", "r");
+    df = fopen(output, "w");
+
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    replace_macros(fp, df);
+    fclose(fp);
+    fclose(df);
+
+    remove("temp1.c");
+    remove("temp2.c");
+
+    printf("Preprocessing completed: %s\n", output);
+
+    return 0;
 }
