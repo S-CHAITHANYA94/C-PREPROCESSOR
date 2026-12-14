@@ -1,31 +1,79 @@
-#include"header.h"
-void main(int argc,char ** argv)
+
+#include <stdio.h>
+#include <string.h>
+#include "header.h"
+
+int main(int argc, char *argv[])
 {
-if(argc!=2)
-{
-printf("USAGE : ./a.out file_name.c");
-return;
-}
-FILE *sf,*df1,*df2,*df3;
-sf=fopen(argv[1],"r");
+    FILE *fp, *df;
+    char output[100];
+    int i;
 
+    if(argc != 2)
+    {
+        printf("Usage: ./my_preprocessor inputfile.c\n");
+        return 1;
+    }
 
-df1=fopen("temp1.txt","w");
-remove_comments(sf,df1);
-fclose(df1);
+    strcpy(output, argv[1]);
 
-df1=fopen("temp1.txt","r");
-df2=fopen("temp2.txt","w");
-header_include(df1,df2);
-fclose(df2);
+    for(i = strlen(output) - 1; i >= 0; i--)
+    {
+        if(output[i] == '.')
+        {
+            output[i] = '\0';
+            break;
+        }
+    }
 
-df2=fopen("temp2.txt","r");
-df3=fopen("abc.i","w");
-macro_replacement(df2,df3);
+    strcat(output, ".i");
 
-fclose(df2);
-fclose(df3);
+    fp = fopen(argv[1], "r");
+    df = fopen("temp1.c", "w");
 
-remove("temp1.txt");
-remove("temp2.txt");
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    remove_comments(fp, df);
+
+    fclose(fp);
+    fclose(df);
+
+    fp = fopen("temp1.c", "r");
+    df = fopen("temp2.c", "w");
+
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    include_files(fp, df);
+
+    fclose(fp);
+    fclose(df);
+
+    fp = fopen("temp2.c", "r");
+    df = fopen(output, "w");
+
+    if(fp == NULL || df == NULL)
+    {
+        printf("File opening error\n");
+        return 1;
+    }
+
+    replace_macros(fp, df);
+
+    fclose(fp);
+    fclose(df);
+
+    remove("temp1.c");
+    remove("temp2.c");
+
+    printf("Preprocessing completed: %s\n", output);
+
+    return 0;
 }
