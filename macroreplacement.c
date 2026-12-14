@@ -1,282 +1,168 @@
+
 #include<stdio.h>
 #include<string.h>
-#include<stdlib.h>
-#include<ctype.h>
+#include "header.h"
 
-#define MAX 100
-#define SIZE 200
-#define PARAM 10
+char name[50][100];
+char value[50][200];
+int count=0;
 
-typedef struct
+void store_macro(char line[])
 {
-    char name[50];
-    char body[SIZE];
-    char par[PARAM][50];
-    int n;
-} MACRO;
+    int i=0,j=0;
 
-void macro_replacement(FILE *sf,FILE *df)
+    while(line[i]==' ' || line[i]=='\t')
+        i++;
+
+    i=i+7;
+
+    while(line[i]==' ' || line[i]=='\t')
+        i++;
+
+    while(line[i]!=' ' && line[i]!='\t' &&
+          line[i]!='\n' && line[i]!='\0')
+        name[count][j++]=line[i++];
+
+    name[count][j]='\0';
+
+    while(line[i]==' ' || line[i]=='\t')
+        i++;
+
+    j=0;
+
+    while(line[i]!='\n' && line[i]!='\0')
+        value[count][j++]=line[i++];
+
+    value[count][j]='\0';
+
+    count++;
+}
+
+void replace_line(char line[],FILE *df)
 {
-    MACRO *m;
-    char s[SIZE],*v,*p;
-    char arg[PARAM][50];
-    char temp[SIZE];
-    int line=0,i,j,k,x,y,z,flag;
-    int quote;
+    int i=0,j,k,a,b,found;
+    char word[100];
+    char argument[100];
+    char parameter[50];
+    char tempname[100];
 
-    //////////////////////////////////////////////////
-    /* Count macro definitions */
-
-    while(fgets(s,SIZE,sf)!=NULL)
+    while(line[i]!='\0')
     {
-        if(strstr(s,"#define"))
-            line++;
-    }
-
-    rewind(sf);
-
-    m=malloc(sizeof(MACRO)*line);
-
-    //////////////////////////////////////////////////
-    /* Read macro definitions */
-
-    i=0;
-
-    while(fgets(s,SIZE,sf)!=NULL)
-    {
-        if(v=strstr(s,"#define"))
+        if((line[i]>='A' && line[i]<='Z') ||
+           (line[i]>='a' && line[i]<='z') ||
+           line[i]=='_')
         {
-            v+=7;
-
-            while(isspace(*v))
-                v++;
-
             j=0;
 
-            while(isalnum(*v) || *v=='_')
-                m[i].name[j++]=*v++;
+            while((line[i]>='A' && line[i]<='Z') ||
+                  (line[i]>='a' && line[i]<='z') ||
+                  (line[i]>='0' && line[i]<='9') ||
+                  line[i]=='_')
+                word[j++]=line[i++];
 
-            m[i].name[j]='\0';
+            word[j]='\0';
+            found=0;
 
-            m[i].n=0;
-
-            /* Function-like macro */
-
-            if(*v=='(')
+            for(k=0;k<count;k++)
             {
-                v++;
+                j=0;
 
-                while(*v && *v!=')')
+                while(name[k][j]!='(' && name[k][j]!='\0')
                 {
-                    while(isspace(*v) || *v==',')
-                        v++;
-
-                    if(*v==')')
-                        break;
-
-                    j=0;
-
-                    while(isalnum(*v) || *v=='_')
-                        m[i].par[m[i].n][j++]=*v++;
-
-                    m[i].par[m[i].n][j]='\0';
-
-                    m[i].n++;
+                    tempname[j]=name[k][j];
+                    j++;
                 }
 
-                if(*v==')')
-                    v++;
-            }
+                tempname[j]='\0';
 
-            while(isspace(*v))
-                v++;
-
-            j=0;
-
-            while(*v && *v!='\n')
-                m[i].body[j++]=*v++;
-
-            m[i].body[j]='\0';
-
-            i++;
-        }
-    }
-
-    //////////////////////////////////////////////////
-    /* Macro replacement */
-
-    rewind(sf);
-
-    while(fgets(s,SIZE,sf)!=NULL)
-    {
-        if(strstr(s,"#define"))
-            continue;
-
-        v=s;
-
-        while(*v)
-        {
-            /* Ignore double and single quotes */
-
-            if(*v=='"' || *v=='\'')
-            {
-                quote=*v;
-
-                fputc(*v++,df);
-
-                while(*v)
+                if(strcmp(word,tempname)==0)
                 {
-                    if(*v=='\\' && v[1])
+                    if(name[k][j]=='\0')
                     {
-                        fputc(*v++,df);
-                        fputc(*v++,df);
-                        continue;
+                        fprintf(df,"%s",value[k]);
+                        found=1;
+                        break;
                     }
 
-                    fputc(*v,df);
-
-                    if(*v++==quote)
-                        break;
-                }
-
-                continue;
-            }
-
-            /* Check identifier */
-
-            if(isalpha(*v) || *v=='_')
-            {
-                p=v;
-
-                while(isalnum(*v) || *v=='_')
-                    v++;
-
-                strncpy(temp,p,v-p);
-                temp[v-p]='\0';
-
-                flag=0;
-
-                for(i=0;i<line;i++)
-                {
-                    if(strcmp(temp,m[i].name)==0)
+                    else if(line[i]=='(')
                     {
-                        flag=1;
+                        a=j+1;
+                        b=0;
 
-                        /* Function-like macro */
+                        while(name[k][a]!=')' && name[k][a]!='\0')
+                            parameter[b++]=name[k][a++];
 
-                        if(m[i].n>0)
+                        parameter[b]='\0';
+
+                        i++;
+                        j=0;
+
+                        while(line[i]!=')' && line[i]!='\0')
+                            argument[j++]=line[i++];
+
+                        argument[j]='\0';
+
+                        if(line[i]==')')
+                            i++;
+
+                        a=0;
+
+                        while(value[k][a]!='\0')
                         {
-                            x=0;
-
-                            while(isspace(*v))
-                                v++;
-
-                            if(*v!='(')
+                            if((value[k][a]>='A' && value[k][a]<='Z') ||
+                               (value[k][a]>='a' && value[k][a]<='z') ||
+                               value[k][a]=='_')
                             {
-                                flag=0;
-                                break;
-                            }
+                                b=0;
 
-                            v++;
+                                while((value[k][a]>='A' && value[k][a]<='Z') ||
+                                      (value[k][a]>='a' && value[k][a]<='z') ||
+                                      (value[k][a]>='0' && value[k][a]<='9') ||
+                                      value[k][a]=='_')
+                                    tempname[b++]=value[k][a++];
 
-                            /* Read actual arguments */
+                                tempname[b]='\0';
 
-                            y=0;
-                            z=0;
-
-                            while(*v && *v!=')')
-                            {
-                                if(*v=='(')
-                                    z++;
-
-                                if(*v==')')
-                                    z--;
-
-                                if(*v==',' && z==0)
-                                {
-                                    arg[x][y]='\0';
-                                    x++;
-                                    y=0;
-                                    v++;
-                                    continue;
-                                }
-
-                                if(y<SIZE-1)
-                                    arg[x][y++]=*v;
-
-                                v++;
-                            }
-
-                            arg[x][y]='\0';
-                            x++;
-
-                            if(*v==')')
-                                v++;
-
-                            if(x!=m[i].n)
-                            {
-                                fprintf(df,"%s(",m[i].name);
-                                for(j=0;j<x;j++)
-                                {
-                                    if(j)
-                                        fputc(',',df);
-
-                                    fprintf(df,"%s",arg[j]);
-                                }
-                                fputc(')',df);
-                                break;
-                            }
-
-                            /* Replace formal parameters */
-
-                            p=m[i].body;
-
-                            while(*p)
-                            {
-                                if(isalpha(*p) || *p=='_')
-                                {
-                                    k=0;
-
-                                    while(isalnum(*p) || *p=='_')
-                                        temp[k++]=*p++;
-
-                                    temp[k]='\0';
-
-                                    for(j=0;j<m[i].n;j++)
-                                    {
-                                        if(strcmp(temp,m[i].par[j])==0)
-                                            break;
-                                    }
-
-                                    if(j<m[i].n)
-                                        fprintf(df,"%s",arg[j]);
-                                    else
-                                        fprintf(df,"%s",temp);
-                                }
+                                if(strcmp(tempname,parameter)==0)
+                                    fprintf(df,"%s",argument);
                                 else
-                                    fputc(*p++,df);
+                                    fprintf(df,"%s",tempname);
                             }
-                        }
-                        else
-                        {
-                            /* Object-like macro */
-
-                            fprintf(df,"%s",m[i].body);
+                            else
+                                fputc(value[k][a++],df);
                         }
 
+                        found=1;
                         break;
                     }
                 }
-
-                if(!flag)
-                    fprintf(df,"%s",temp);
-
-                continue;
             }
 
-            fputc(*v++,df);
+            if(found==0)
+                fprintf(df,"%s",word);
         }
+        else
+            fputc(line[i++],df);
     }
+}
 
-    free(m);
+void replace_macros(FILE *fp,FILE *df)
+{
+    char line[1000];
+    int i;
+
+    count=0;
+
+    while(fgets(line,sizeof(line),fp)!=NULL)
+    {
+        i=0;
+
+        while(line[i]==' ' || line[i]=='\t')
+            i++;
+
+        if(strncmp(&line[i],"#define",7)==0)
+            store_macro(line);
+        else
+            replace_line(line,df);
+    }
 }
