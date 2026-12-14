@@ -1,77 +1,75 @@
-#include<stdio.h>
-#include<string.h>
-#include<stdlib.h>
 
-void header_include(FILE *sf,FILE *df)
+#include <stdio.h>
+#include <string.h>
+#include "header.h"
+
+void include_files(FILE *fp, FILE *df)
 {
-    char s[500],file[100],get[1000];
-    char included[100][100];
-    int i=0,k=0,count=0,j,flag;
+    char line[1000];
+    char filename[200];
+    char path[300];
+    FILE *hf;
+    int i, j, ch;
 
-    while(fgets(s,500,sf)!=NULL)
+    while(fgets(line, sizeof(line), fp) != NULL)
     {
-        if(strncmp(s,"#include",8)==0)
+        i = 0;
+
+        while(line[i] == ' ' || line[i] == '\t')
+            i++;
+
+        if(strncmp(&line[i], "#include", 8) == 0)
         {
-            i=8;
-            k=0;
+            i = i + 8;
 
-            while(s[i]==' ' || s[i]=='\t')
+            while(line[i] == ' ' || line[i] == '\t')
                 i++;
 
-            if(s[i]=='<')
+            if(line[i] == '"' || line[i] == '<')
             {
-                strcpy(file,"/usr/include/");
-                k=strlen(file);
                 i++;
-            }
-            else if(s[i]=='"')
-            {
-                file[0]='\0';
-                i++;
-            }
-            else
-            {
-                fputs(s,df);
-                continue;
-            }
+                j = 0;
 
-            while(s[i]!='>' && s[i]!='"' && s[i]!='\0')
-                file[k++]=s[i++];
+                while(line[i] != '"' && line[i] != '>' &&
+                      line[i] != '\0' && j < 198)
+                    filename[j++] = line[i++];
 
-            file[k]='\0';
+                filename[j] = '\0';
 
-            /* Check duplicate header */
+                hf = fopen(filename, "r");
 
-            flag=0;
-
-            for(j=0;j<count;j++)
-            {
-                if(strcmp(included[j],file)==0)
+                if(hf == NULL)
                 {
-                    flag=1;
-                    break;
+                    strcpy(path, "/usr/include/");
+                    strcat(path, filename);
+                    hf = fopen(path, "r");
+                }
+
+                if(hf == NULL)
+                {
+                    strcpy(path, "/usr/include/x86_64-linux-gnu/");
+                    strcat(path, filename);
+                    hf = fopen(path, "r");
+                }
+
+                if(hf != NULL)
+                {
+                    while((ch = fgetc(hf)) != EOF)
+                        fputc(ch, df);
+
+                    fclose(hf);
+                    fputc('\n', df);
+                }
+                else
+                {
+                    printf("Header file not found: %s\n", filename);
+                    fputs(line, df);
                 }
             }
-
-            if(flag)
-                continue;
-
-            strcpy(included[count++],file);
-
-            FILE *f=fopen(file,"r");
-
-            if(f==NULL)
-            {
-                printf("Header file is not present: %s\n",file);
-                continue;
-            }
-
-            while(fgets(get,1000,f)!=NULL)
-                fputs(get,df);
-
-            fclose(f);
+            else
+                fputs(line, df);
         }
         else
-            fputs(s,df);
+            fputs(line, df);
     }
 }
