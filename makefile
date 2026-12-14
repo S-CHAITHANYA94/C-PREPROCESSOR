@@ -1,3 +1,4 @@
+
 OBJS = main.o headerfileinclusion.o commentremoval.o macroreplacement.o
 
 target = my_preprocessor
@@ -21,4 +22,4 @@ macroreplacement.o : macroreplacement.c
 
 clear:
 	@echo "clearing please wait..."
-	@rm -fv *.o
+	@rm -fv *.o my_preprocessor temp1.c temp2.c
